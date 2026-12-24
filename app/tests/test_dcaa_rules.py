@@ -126,8 +126,8 @@ def test_domains_tiers_and_coverage_flags():
     assert by["L-08"].tier == Tier.FAST and by["L-08"].required_sources == ("timekeeping",)
     assert by["L-11"].tier == Tier.CLOSE and by["L-11"].required_sources == ("gl", "rate_data")
     assert [r.id for r in all_rules() if not r.counts_toward_coverage] == ["DQ-01"]
-    assert by["L-11"].authorities == ("FAR 52.216-7", "FAR 42.704", "CAS 418 (to verify)")
-    assert by["L-08"].authorities == ("DFARS 252.242-7006(c)(2)", "CAS 402 (to verify)")
+    assert by["L-11"].authorities == ("FAR 52.216-7(e)", "FAR 42.704")
+    assert by["L-08"].authorities == ("FAR 31.202", "FAR 31.203", "DFARS 252.242-7006(c)(2)", "CAS 402 (CAS-covered contracts only)")
     assert by["L-08"].basis == by["L-11"].basis == "audit_practice"
     assert by["L-08"].review_status == by["L-11"].review_status == "unreviewed"
     assert set(by["L-11"].parameters) == {"rate_drift_watch_pct", "rate_drift_exception_pct", "systemic_periods"}
@@ -741,7 +741,7 @@ def test_l11_explanation_is_template_only_lint_clean_and_states_direction():
     assert "4 consecutive periods" in ex.what_happened and "systemic pattern" in ex.what_happened
     assert "inconsistent with" in ex.why_it_matters and "under-billed" in ex.why_it_matters
     assert "contracting officer" in ex.why_it_matters
-    assert "FAR 52.216-7" in ex.why_it_matters and "CAS 418 (to verify)" in ex.why_it_matters
+    assert "FAR 52.216-7" in ex.why_it_matters and "FAR 42.704" in ex.why_it_matters
     assert "$15,680.00" in ex.impact and "0.80% gap" in ex.impact and "under-billed" in ex.impact
     assert "violation" not in text.lower()
 

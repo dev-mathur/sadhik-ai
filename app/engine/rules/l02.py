@@ -8,14 +8,19 @@ Smaller gaps are logged with lineage and raise nothing. The M1 aggregate is
 Watch/Exception against the percentage thresholds; an aggregate Exception with
 no per-employee finding to carry it raises one aggregate finding priced only on
 the gaps not already priced individually (so nothing is counted twice).
+
+An FLSA-exempt employee paid for at least a full schedule (8 hours per weekday in the pay period) who recorded more
+has worked uncompensated overtime (FAR 52.237-10), which is expected and is not a pay gap. Those hours are left out of
+M1, raise no finding, and are reported on their own metric with each case logged.
 """
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from decimal import Decimal
 
 from engine.canonical import PayRecord, TimeEntry, WorkingView
-from engine.metrics import HUNDRED, ZERO, entries_evidence, fmt_hours, in_period, pay_period_of
+from engine.metrics import HUNDRED, ZERO, entries_evidence, fmt_hours, in_period, pay_period_of, period_bounds, plural
 from engine.rules.base import (
     Direction,
     EvidenceRef,
@@ -35,7 +40,7 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-02"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("timekeeping", "payroll")
 AUTHORITIES = ("FAR 31.201-2", "SF 1408 labor distribution")
 BASIS = "audit_practice"
@@ -58,15 +63,37 @@ RECOMMENDED_ACTION = (
 
 
 def _pay_period_rows(view: WorkingView):
+    """Time entries and pay records by (employee, pay period). With a confirmed pay calendar only its periods are
+    compared (they are whole periods inside the month); without one, pay periods are semi-monthly."""
+    calendar = view.pay_calendar
+
+    def period_id(d: date) -> str | None:
+        if not calendar:
+            return pay_period_of(d)
+        return next((pid for pid, (start, end) in calendar.items() if start <= d <= end), None)
+
     time_by: dict[tuple[str, str], list[TimeEntry]] = {}
     for e in view.time_entries:
         if in_period(e.work_date, view.period):
-            time_by.setdefault((e.employee_id, pay_period_of(e.work_date)), []).append(e)
+            pid = period_id(e.work_date)
+            if pid is not None:
+                time_by.setdefault((e.employee_id, pid), []).append(e)
     pay_by: dict[tuple[str, str], list[PayRecord]] = {}
     for r in view.pay_records:
-        if r.pay_period.startswith(view.period):
+        if (r.pay_period in calendar) if calendar else r.pay_period.startswith(view.period):
             pay_by.setdefault((r.employee_id, r.pay_period), []).append(r)
     return time_by, pay_by
+
+
+def _full_schedule_hours(view: WorkingView, pay_period: str) -> Decimal:
+    """Eight hours for every weekday in the pay period."""
+    if view.pay_calendar:
+        start, end = view.pay_calendar[pay_period]
+    else:
+        first, last = period_bounds(view.period)
+        start, end = (first, first.replace(day=15)) if pay_period.endswith("A") else (first.replace(day=16), last)
+    days = (start + timedelta(days=i) for i in range((end - start).days + 1))
+    return Decimal(8 * sum(1 for d in days if d.weekday() < 5))
 
 
 def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
@@ -83,6 +110,10 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
     time_by, pay_by = _pay_period_rows(view)
     keys = sorted(set(time_by) | set(pay_by))
 
+    exempt = {e.employee_id for e in view.employees if e.exempt_status == "exempt"}
+    overtime_logged: list[dict] = []
+    overtime_hours = ZERO
+    overtime_employees: set[str] = set()
     rows = []
     total_abs_gap = ZERO
     total_paid = ZERO
@@ -92,6 +123,22 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
         time_hours = sum((e.hours for e in time_entries), ZERO)
         paid_hours = sum((r.total_hours for r in pay_records), ZERO)
         gap = time_hours - paid_hours
+        if gap > 0 and key[0] in exempt and paid_hours >= _full_schedule_hours(view, key[1]):
+            overtime_hours += gap
+            overtime_employees.add(key[0])
+            total_paid += paid_hours
+            overtime_logged.append(
+                {
+                    "rule_id": RULE_ID,
+                    "employee_id": key[0],
+                    "pay_period": key[1],
+                    "gap_hours": str(gap),
+                    "reason": "exempt_uncompensated_overtime",
+                    "source_file": time_entries[0].lineage.source_file,
+                    "row": time_entries[0].lineage.row,
+                }
+            )
+            continue
         total_abs_gap += abs(gap)
         total_paid += paid_hours
         rows.append((key, time_entries, pay_records, time_hours, paid_hours, gap))
@@ -107,7 +154,7 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
         m1_result = Result.WATCH
 
     findings: list[Finding] = []
-    logged: list[dict] = []
+    logged: list[dict] = list(overtime_logged)
     flagged_keys: set[tuple[str, str]] = set()
     worst_emp = Result.CONSISTENT
     max_gap = ZERO
@@ -277,11 +324,28 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
         watch_threshold=f"> {mat_hours} h",
         exception_threshold=f"> {exc_hours} h",
     )
+    metrics = [m1, m1_emp]
+    if overtime_logged:
+        metrics.append(
+            MetricResult(
+                metric_id="M1.exempt_overtime",
+                label="Hours exempt employees recorded beyond a fully paid schedule",
+                value=overtime_hours,
+                numerator=overtime_hours,
+                denominator=None,
+                result=Result.CONSISTENT,
+                note=(
+                    f"{plural(len(overtime_employees), 'exempt employee')} recorded {fmt_hours(overtime_hours)} hours beyond a "
+                    "fully paid schedule. This is expected for salaried staff and is not counted as a pay gap. Confirm that "
+                    "all hours worked are recorded and costed consistently (total time accounting)."
+                ),
+            )
+        )
     overall = max((m1_result, worst_emp), key=lambda r: RESULT_RANK[r])
     return RuleResult(
         rule_id=RULE_ID,
         result=overall,
-        metrics=(m1, m1_emp),
+        metrics=tuple(metrics),
         findings=tuple(findings),
         logged_below_materiality=tuple(logged),
     )

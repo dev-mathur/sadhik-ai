@@ -1,0 +1,9 @@
+# One entry per contract, copied from the signed contract. Charge codes come from charge_codes.csv.
+# - contract_id: C-1001
+#   name: Example task order
+#   type: T&M                  # T&M, CPFF or FFP
+#   pop_start: 2026-01-01
+#   pop_end: 2026-12-31
+#   labor_categories:
+#     - {name: Data Engineer II, ceiling_rate: 142.00}
+[]

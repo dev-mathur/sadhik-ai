@@ -70,7 +70,7 @@
       "title": "Billing rate above a contractual ceiling",
       "authorities": [
         "Contract rate ceiling clause (to verify)",
-        "FAR 42.707 (to verify)"
+        "FAR 42.707"
       ],
       "basis": "contract",
       "tier": "close",
@@ -157,7 +157,7 @@
       "title": "Direct/indirect classification consistency",
       "authorities": [
         "DFARS 252.242-7006(c)(2)",
-        "CAS 402 (to verify)"
+        "CAS 402 (CAS-covered contracts only)"
       ],
       "basis": "audit_practice",
       "tier": "fast",
@@ -233,8 +233,7 @@
       "title": "Indirect rate drift: actual vs provisional billing rates",
       "authorities": [
         "FAR 52.216-7",
-        "FAR 42.704",
-        "CAS 418 (to verify)"
+        "FAR 42.704"
       ],
       "basis": "audit_practice",
       "tier": "close",

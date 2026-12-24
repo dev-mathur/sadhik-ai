@@ -36,6 +36,11 @@ Labor 8 findings / $41,298.93 and DCAA cost accounting 6 findings / $61,192.58.
 | Worked examples with the real figures (Appendix A labor, Appendix B DCAA) | `../docs/hld/system-design.md` §15, §16 |
 | Confirmed reference tables; rules that never pass on missing data | `engine/ingest.py`, `engine/rules/c01.py`, `c02.py`, `c03.py` |
 
+## Running it on a real customer's exports
+
+`python -m concierge` runs the same engine over a customer's own files, on your computer only, and writes a printable
+findings report. See [`../docs/concierge.md`](../docs/concierge.md).
+
 ## The rules
 
 | Rule | Domain | Tier | Checks |
@@ -56,7 +61,7 @@ Labor 8 findings / $41,298.93 and DCAA cost accounting 6 findings / $61,192.58.
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest tests     # 381 tests
+.venv/bin/python -m pytest tests     # 428 tests
 cd web && npm test                   # 75 tests
 ```
 
@@ -74,8 +79,7 @@ re-derives the answer key from the CSVs with no engine code, so the key and the 
   rules (C-01, C-02, C-03) that the design's catalog does not have.
 - **Which accounts are unallowable is a confirmed table, not something the engine decides**, and the seeded table is
   synthetic. The FAR 31.205 citations, the conditional-cost citation and the rate-ceiling clause are marked "to verify".
-- **Every rule is `review_status: unreviewed`.** No GovCon CPA has reviewed any citation or floor, and CAS 402
-  and CAS 418 are marked "to verify". Floors exist only for the two zero-tolerance checks (L-01, L-09). Do not
+- **Every rule is `review_status: unreviewed`.** No GovCon CPA has reviewed any citation or floor. Floors exist only for the two zero-tolerance checks (L-01, L-09). Do not
   show this to a customer as reviewed regulatory guidance.
 - **Prior-period history is seeded, not stored.** The baselines for L-05, L-06, L-08 and L-11 come from
   `metric_history.json` and `classification_history.json`. Real multi-period history would come from stored runs.

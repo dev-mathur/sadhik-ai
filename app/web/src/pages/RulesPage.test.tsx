@@ -26,7 +26,7 @@ describe('rules and config', () => {
     const l11 = screen.getByRole('heading', { name: /L-11/ }).closest('article')!;
     expect(l11).toHaveTextContent('Exception');
     expect(l11).toHaveTextContent('rate_data'); // required sources
-    expect(l11).toHaveTextContent('CAS 418 (to verify)');
+    expect(l11).toHaveTextContent('FAR 42.704');
   });
 
   it('groups the catalog by domain with a heading per domain, and shows each rule\'s domain', async () => {

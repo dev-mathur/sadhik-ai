@@ -36,7 +36,7 @@ class Employee:
     title: str
     hire_date: date
     term_date: date | None
-    exempt_status: str  # "exempt" | "non_exempt"
+    exempt_status: str  # "exempt" | "non_exempt" | "unknown"
     home_department: str
     lineage: Lineage
 
@@ -151,6 +151,9 @@ class IcsRecord:
     submitted_on: date | None
     source_document: str
     lineage: Lineage
+    # A later due date the contracting officer granted in writing, and the document that says so.
+    extended_due_date: date | None = None
+    extension_document: str = ""
 
 
 @dataclass(frozen=True)
@@ -199,6 +202,9 @@ class WorkingView:
     account_allowability: dict[str, tuple[str, str]] = field(default_factory=dict)
     # Incurred cost submissions by fiscal year. EMPTY means no schedule was provided (C-02 is then Not evaluated).
     ics_submissions: list[IcsRecord] = field(default_factory=list)
+    # Pay periods that fall wholly inside the run month: pay period id -> (first day, last day). EMPTY means the
+    # table was not provided, and pay periods are then semi-monthly (days 1-15 and 16-end).
+    pay_calendar: dict[str, tuple[date, date]] = field(default_factory=dict)
 
     def employee(self, employee_id: str) -> Employee | None:
         return next((e for e in self.employees if e.employee_id == employee_id), None)

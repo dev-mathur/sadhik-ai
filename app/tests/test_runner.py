@@ -294,7 +294,7 @@ def test_manifest_pins_everything_and_is_json_safe(rules):
     tk = m["inputs"][0]
     assert tk["file"] == "meridian_time_2026-08.csv" and tk["rows"] == 5 and tk["data_as_of"] == "2026-08-31" and len(tk["sha256"]) == 64
     assert m["sources_absent"] == ["rate_data"]
-    assert m["mapping_versions"] == {"adp": 2, "bamboo": 1, "quickbooks": 2, "unanet": 3}
+    assert m["mapping_versions"] == {"adp": 2, "bamboo": 2, "quickbooks": 2, "unanet": 3}
     assert m["rule_versions"] == {r.id: "1.0.0" for r in rules}
     import hashlib
     assert m["config_file"] == {"config_version": 7, "sha256": hashlib.sha256(CONFIG.encode()).hexdigest()}

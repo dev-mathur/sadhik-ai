@@ -9,8 +9,7 @@
   "headline": "G&A rate is 8.0% above its provisional billing rate (10.80% actual vs 10.00%)",
   "authorities": [
     "FAR 52.216-7",
-    "FAR 42.704",
-    "CAS 418 (to verify)"
+    "FAR 42.704"
   ],
   "basis": "audit_practice",
   "severity": "high",

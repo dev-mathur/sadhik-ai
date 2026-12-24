@@ -137,7 +137,7 @@ rules:
       min: 0.5
       max: 10.0
       basis: audit_practice
-      citation: "DCAA Information for Contractors; FAR 52.215-2 (documented corrections)"
+      citation: "DCAA Information for Contractors; FAR 31.201-2(d) (records that support the cost)"
     undocumented_edit_exception_pct:
       direction: lower_is_stricter
       floor: null
@@ -172,7 +172,7 @@ rules:
       min: 5
       max: 40
       basis: audit_practice
-      citation: "DFARS 252.242-7006(c)(2); CAS 402 (to verify). Rise in an employee's indirect share of hours, in percentage points, over their own trailing baseline."
+      citation: "FAR 31.202; FAR 31.203; DFARS 252.242-7006(c)(2); CAS 402 (CAS-covered contracts only). Rise in an employee's indirect share of hours, in percentage points, over their own trailing baseline."
     min_excess_hours:
       direction: lower_is_stricter
       floor: null
@@ -190,7 +190,7 @@ rules:
       min: 0.5
       max: 4.0
       basis: audit_practice
-      citation: "FAR 52.216-7; FAR 42.704; CAS 418 (to verify). Absolute drift of the actual pool/base rate from the provisional billing rate."
+      citation: "FAR 52.216-7(e); FAR 42.704. Absolute drift of the actual pool/base rate from the provisional billing rate."
     rate_drift_exception_pct:
       direction: lower_is_stricter
       floor: null
@@ -198,7 +198,7 @@ rules:
       min: 2.0
       max: 10.0
       basis: audit_practice
-      citation: "FAR 52.216-7; FAR 42.704; CAS 418 (to verify)"
+      citation: "FAR 52.216-7(e); FAR 42.704"
     systemic_periods:
       direction: lower_is_stricter
       floor: null
@@ -225,7 +225,7 @@ rules:
       min: 1
       max: 6
       basis: regulatory
-      citation: "FAR 52.216-7(d)(2): the final indirect cost rate proposal is due within six months after the end of the fiscal year. A customer may set an EARLIER internal deadline, never a later one."
+      citation: "FAR 52.216-7(d)(2): the final indirect cost rate proposal is due within six months after the end of the fiscal year. The contracting officer may grant a written extension, recorded per fiscal year in the submission schedule. A customer may set an EARLIER internal deadline, never a later one."
 
   C-03:
     ceiling_excess_tolerance:

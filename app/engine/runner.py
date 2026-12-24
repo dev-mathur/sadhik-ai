@@ -69,6 +69,7 @@ def _isolated_view(view: WorkingView) -> WorkingView:
         classification_history={e: dict(by_period) for e, by_period in view.classification_history.items()},
         account_allowability=dict(view.account_allowability),
         ics_submissions=list(view.ics_submissions),
+        pay_calendar=dict(view.pay_calendar),
     )
 
 

@@ -39,7 +39,7 @@ def test_close_tier_loads_everything_present():
     assert v.sources_present == r.sources_present
     assert (len(v.time_entries), len(v.time_edits), len(v.pay_records), len(v.gl_lines)) == (5, 2, 3, 2)
     assert (len(v.employees), len(v.contracts)) == (2, 2)
-    assert r.mapping_versions == {"unanet": 3, "adp": 2, "quickbooks": 2, "bamboo": 1}
+    assert r.mapping_versions == {"unanet": 3, "adp": 2, "quickbooks": 2, "bamboo": 2}
 
 
 def test_mapping_turns_source_names_into_canonical_fields():

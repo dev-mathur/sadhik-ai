@@ -56,8 +56,9 @@ ACCOUNT_CATEGORIES_FILE = "account_categories.csv"
 CLASSIFICATION_HISTORY_FILE = "classification_history.json"
 ACCOUNT_ALLOWABILITY_FILE = "account_allowability.csv"
 ICS_SUBMISSIONS_FILE = "ics_submissions.csv"
+PAY_CALENDAR_FILE = "pay_calendar.csv"
 OPTIONAL_REFERENCE_FILES = (ACCOUNT_CATEGORIES_FILE, CLASSIFICATION_HISTORY_FILE, ACCOUNT_ALLOWABILITY_FILE,
-                            ICS_SUBMISSIONS_FILE)
+                            ICS_SUBMISSIONS_FILE, PAY_CALENDAR_FILE)
 ALLOWABILITY_CLASSES = ("allowable", "unallowable", "conditional")
 
 # Closed vocabularies of the provisional rate file. The engine, not the file, knows how each base is computed.
@@ -485,7 +486,8 @@ def _load_account_allowability(path: Path) -> tuple[dict[str, tuple[str, str]], 
 
 def _load_ics_submissions(path: Path, sha: str) -> tuple[list[IcsRecord], int]:
     """Incurred cost submissions by fiscal year. `Submitted On` may be blank (not yet submitted)."""
-    rows = list(_records(path, None, fixed=("Fiscal Year", "Fiscal Year End", "Submitted On", "Source Document")))
+    rows = list(_records(path, None, fixed=("Fiscal Year", "Fiscal Year End", "Submitted On", "Source Document"),
+                         optional={"Extended Due Date": "Extended Due Date", "Extension Document": "Extension Document"}))
     out: list[IcsRecord] = []
     seen: set[str] = set()
     for row, r in rows:
@@ -497,16 +499,42 @@ def _load_ics_submissions(path: Path, sha: str) -> tuple[list[IcsRecord], int]:
             if fy in seen:
                 raise _Bad(f"fiscal year {fy!r} is listed more than once")
             seen.add(fy)
+            extended = _date(r["Extended Due Date"]) if r["Extended Due Date"] else None
+            if extended and not r["Extension Document"]:
+                raise _Bad("an Extended Due Date needs the Extension Document that granted it")
             return IcsRecord(
                 fiscal_year=fy,
                 fiscal_year_end=_date(r["Fiscal Year End"]),
                 submitted_on=_date(r["Submitted On"]) if r["Submitted On"] else None,
                 source_document=r["Source Document"],
+                extended_due_date=extended,
+                extension_document=r["Extension Document"],
                 lineage=_lineage(path.name, sha, row),
             )
 
         out.append(_guard(path.name, row, build))
     return out, len(rows)
+
+
+def _load_pay_calendar(path: Path, period: str) -> dict[str, tuple[date, date]]:
+    """pay period id -> (first day, last day). Each must lie wholly inside the run month and none may overlap:
+    a day in two pay periods, or a pay period this month's timesheets only partly cover, cannot be compared."""
+    out: dict[str, tuple[date, date]] = {}
+    for row, r in _records(path, None, fixed=("Pay Period", "Start", "End")):
+
+        def build(r=r) -> tuple[date, date]:
+            start, end = _date(r["Start"]), _date(r["End"])
+            if start > end:
+                raise _Bad(f"pay period starts {start.isoformat()} after it ends {end.isoformat()}")
+            if {start.isoformat()[:7], end.isoformat()[:7]} != {period}:
+                raise _Bad(f"pay period {start.isoformat()} to {end.isoformat()} is not wholly inside {period}")
+            for other, (s, e) in out.items():
+                if other == r["Pay Period"] or (start <= e and s <= end):
+                    raise _Bad(f"pay period {r['Pay Period']!r} repeats or overlaps {other!r}")
+            return start, end
+
+        out[r["Pay Period"]] = _guard(path.name, row, build)
+    return out
 
 
 def _load_classification_history(
@@ -644,6 +672,11 @@ def load_working_view(
     if ics_path is not None:
         view.ics_submissions, ics_rows = _load_ics_submissions(ics_path, file_sha256(ics_path))
         pin_ref(ics_path, "ics_submissions", ics_rows)
+
+    pc_path = ref_path(PAY_CALENDAR_FILE, required=False)
+    if pc_path is not None:
+        view.pay_calendar = _load_pay_calendar(pc_path, period)
+        pin_ref(pc_path, "pay_calendar", len(view.pay_calendar))
 
     index_sha = file_sha256(index_path)
     reference.append(InputFile("sources_index", SOURCES_INDEX, index_sha, len(declared), None))

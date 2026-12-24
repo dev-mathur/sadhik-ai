@@ -4,7 +4,8 @@ A contractor with cost-type contracts submits a final indirect cost rate proposa
 of each fiscal year (FAR 52.216-7(d)(2)). `view.ics_submissions` lists each fiscal year's end and, if it has been
 made, its submission date. As of the LAST DAY of the run period (the engine never reads a clock):
 
-    due = fiscal year end + `ics_due_months` (same day of month, clamped to the month's last day)
+    due = fiscal year end + `ics_due_months` (same day of month, clamped to the month's last day), or the later date
+          of a written extension from the contracting officer, when one is recorded with its document
     not submitted and the due date is BEFORE the as-of date -> Exception, days_overdue = as_of - due (>= 1)
     submitted after the due date                        -> history only: logged, no finding
     not yet due, or submitted on time                   -> nothing
@@ -41,14 +42,14 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "C-02"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("rate_data",)
 AUTHORITIES = ("FAR 52.216-7(d)(2)",)
 BASIS = "regulatory"
 
 EXPLANATION_TEMPLATE = (
     "The incurred cost submission for {fiscal_year} (fiscal year ended {fiscal_year_end}) was due {due_date}, "
-    "{deadline_months} months after year end. No submission is recorded as of {as_of}, {days_overdue} days after "
+    "{due_basis}. No submission is recorded as of {as_of}, {days_overdue} days after "
     "the due date."
     "\n\n"
     "A final indirect cost rate proposal is expected within six months after the end of each fiscal year under the "
@@ -59,7 +60,8 @@ EXPLANATION_TEMPLATE = (
 )
 RECOMMENDED_ACTION = (
     "Confirm with whoever prepares the submission whether it was made. If it was not, prepare and submit it and "
-    "record the date. If it was, add the submission date to the schedule."
+    "record the date. If it was, add the submission date to the schedule. If the contracting officer granted a written "
+    "extension, add the extended date and its document."
 )
 
 
@@ -82,6 +84,7 @@ def _evidence(r: IcsRecord, due: date) -> EvidenceRef:
             "due_date": due.isoformat(),
             "submitted_on": r.submitted_on.isoformat() if r.submitted_on else "not recorded",
             "source_document": r.source_document,
+            **({"extension_document": r.extension_document} if r.extended_due_date else {}),
         },
     )
 
@@ -103,6 +106,9 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
     worst = 0
     for r in sorted(view.ics_submissions, key=lambda x: x.fiscal_year_end):
         due = add_months(r.fiscal_year_end, months)
+        due_basis = f"{months} months after year end"
+        if r.extended_due_date and r.extended_due_date > due:
+            due, due_basis = r.extended_due_date, f"under a written extension ({r.extension_document})"
         if due >= as_of:
             continue  # not yet late: a submission due on the as-of date itself can still be made that day
         due_count += 1
@@ -135,6 +141,7 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
                         "fiscal_year_end": r.fiscal_year_end.isoformat(),
                         "due_date": due.isoformat(),
                         "deadline_months": Decimal(months),
+                        "due_basis": due_basis,
                         "as_of": as_of.isoformat(),
                         "days_overdue": Decimal(days),
                         "exposure_usd": money(Decimal(0)),
