@@ -36,6 +36,11 @@ Labor 8 findings / $41,298.93 and DCAA cost accounting 6 findings / $61,192.58.
 | Worked examples with the real figures (Appendix A labor, Appendix B DCAA) | `../docs/hld/system-design.md` §15, §16 |
 | Confirmed reference tables; rules that never pass on missing data | `engine/ingest.py`, `engine/rules/c01.py`, `c02.py`, `c03.py` |
 
+## Running it on a real customer's exports
+
+`python -m concierge` runs the same engine over a customer's own files, on your computer only, and writes a printable
+findings report. See [`../docs/concierge.md`](../docs/concierge.md).
+
 ## The rules
 
 | Rule | Domain | Tier | Checks |
@@ -56,7 +61,7 @@ Labor 8 findings / $41,298.93 and DCAA cost accounting 6 findings / $61,192.58.
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest tests     # 381 tests
+.venv/bin/python -m pytest tests     # 416 tests
 cd web && npm test                   # 75 tests
 ```
 

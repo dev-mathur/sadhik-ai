@@ -1,0 +1,22 @@
+# Thresholds for this customer. Everything uses Sadhik's defaults until you add a stricter value under `rules:`.
+config_version: 1
+customer: CHANGE-ME
+effective_from: 2026-01-01
+changed_by: sadhik
+approved_by: sadhik
+reason: "Starting thresholds: Sadhik defaults"
+
+domains:
+  - labor
+  - dcaa_cost_accounting
+
+schedule:
+  fast: weekly
+  pay_period: semi_monthly
+  close: monthly
+
+defaults:
+  materiality_pct: 0.005
+  coverage_floor: 0.85
+
+rules: {}

@@ -133,7 +133,7 @@ cd web && npm run mock          # port 8000; set PORT=8010 to change it
 ## 9. Tests
 
 ```bash
-.venv/bin/python -m pytest tests         # 381 tests, about 30 seconds
+.venv/bin/python -m pytest tests         # 416 tests, about 30 seconds
 cd web && npm test                       # 75 tests
 cd web && npm run typecheck && npm run build
 ```

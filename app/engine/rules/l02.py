@@ -12,6 +12,7 @@ the gaps not already priced individually (so nothing is counted twice).
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from engine.canonical import PayRecord, TimeEntry, WorkingView
@@ -35,7 +36,7 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-02"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("timekeeping", "payroll")
 AUTHORITIES = ("FAR 31.201-2", "SF 1408 labor distribution")
 BASIS = "audit_practice"
@@ -58,13 +59,24 @@ RECOMMENDED_ACTION = (
 
 
 def _pay_period_rows(view: WorkingView):
+    """Time entries and pay records by (employee, pay period). With a confirmed pay calendar only its periods are
+    compared (they are whole periods inside the month); without one, pay periods are semi-monthly."""
+    calendar = view.pay_calendar
+
+    def period_id(d: date) -> str | None:
+        if not calendar:
+            return pay_period_of(d)
+        return next((pid for pid, (start, end) in calendar.items() if start <= d <= end), None)
+
     time_by: dict[tuple[str, str], list[TimeEntry]] = {}
     for e in view.time_entries:
         if in_period(e.work_date, view.period):
-            time_by.setdefault((e.employee_id, pay_period_of(e.work_date)), []).append(e)
+            pid = period_id(e.work_date)
+            if pid is not None:
+                time_by.setdefault((e.employee_id, pid), []).append(e)
     pay_by: dict[tuple[str, str], list[PayRecord]] = {}
     for r in view.pay_records:
-        if r.pay_period.startswith(view.period):
+        if (r.pay_period in calendar) if calendar else r.pay_period.startswith(view.period):
             pay_by.setdefault((r.employee_id, r.pay_period), []).append(r)
     return time_by, pay_by
 

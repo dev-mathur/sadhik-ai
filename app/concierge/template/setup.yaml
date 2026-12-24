@@ -1,0 +1,70 @@
+# One customer, one month. Fill this in, then run:  python -m concierge check <this folder>
+#
+# Put the customer's files in exports/ exactly as they sent them (.csv or .xlsx). Nothing here changes them.
+# Delete a whole block under `files:` if the customer did not send that file. The checks that need it are then
+# reported as "Not evaluated", never as a pass.
+customer: CHANGE-ME          # short name, lowercase with dashes
+period: "2026-08"            # the month to check, YYYY-MM
+
+# For each file, `columns` maps OUR field name (left) to THEIR column heading (right).
+# Dates are read as YYYY-MM-DD unless you give a format, for example:
+#   date_format: "%m/%d/%Y"              datetime_format: "%m/%d/%Y %I:%M %p"
+# Other options for any file:
+#   sheet: "Sheet1"                      which sheet of an .xlsx (default: the first)
+#   header_row: 4                        when a title block sits above the column headings
+#   skip_rows: {"Employee": "^Total"}    ignore rows where that column matches (subtotals, footers)
+files:
+  timekeeping:                           # required
+    file: timesheets.csv
+    columns:
+      employee_id: "Employee ID"
+      work_date: "Work Date"
+      hours: "Hours"
+      charge_code: "Charge Code"
+      # Optional. Leave a line out if the export does not have it.
+      entry_id: "Entry ID"               # without it, rows are identified by row number and L-06 cannot run
+      labor_category: "Labor Category"   # without it, L-01 cannot run
+      entered_at: "Created On"           # date AND time of entry; without it, L-05 cannot run
+      submitted_at: "Submitted On"       # lets L-06 ignore edits made before submission
+
+  time_edits:                            # the timesheet audit log
+    file: timesheet_edits.csv
+    columns:
+      entry_id: "Entry ID"
+      edited_at: "Edited On"
+      editor_id: "Edited By"
+      reason: "Reason"
+      old_value: "Old Value"             # optional
+      new_value: "New Value"             # optional
+
+  payroll:
+    file: payroll.csv
+    pay_frequency: biweekly              # weekly, biweekly, semimonthly or monthly
+    columns:
+      employee_id: "Employee ID"
+      pay_period_end: "Period End"
+      pay_period_start: "Period Start"   # optional: worked out from pay_frequency when left out
+      regular_hours: "Regular Hours"
+      overtime_hours: "Overtime Hours"
+      pto_hours: "PTO Hours"
+      gross_pay: "Gross Pay"
+    # If the register has no overtime or PTO column because there truly was none, say so here:
+    # zero_if_absent: [overtime_hours, pto_hours]
+
+  gl:
+    file: general_ledger.csv
+    columns:
+      account: "Account"
+      date: "Date"                       # or  period: "Period"  when the export already has YYYY-MM
+      amount: "Amount"                   # or  debit: "Debit"  and  credit: "Credit"
+      project: "Class"                   # optional: contract or job
+
+  hris:
+    file: roster.csv
+    columns:
+      employee_id: "Employee ID"
+      title: "Job Title"
+
+# Set to true only if some loaded rates are truly unavailable. Dollar exposure then leaves those people out,
+# and the report says so.
+allow_missing_loaded_rates: false

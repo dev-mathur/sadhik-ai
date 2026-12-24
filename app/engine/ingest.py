@@ -56,8 +56,9 @@ ACCOUNT_CATEGORIES_FILE = "account_categories.csv"
 CLASSIFICATION_HISTORY_FILE = "classification_history.json"
 ACCOUNT_ALLOWABILITY_FILE = "account_allowability.csv"
 ICS_SUBMISSIONS_FILE = "ics_submissions.csv"
+PAY_CALENDAR_FILE = "pay_calendar.csv"
 OPTIONAL_REFERENCE_FILES = (ACCOUNT_CATEGORIES_FILE, CLASSIFICATION_HISTORY_FILE, ACCOUNT_ALLOWABILITY_FILE,
-                            ICS_SUBMISSIONS_FILE)
+                            ICS_SUBMISSIONS_FILE, PAY_CALENDAR_FILE)
 ALLOWABILITY_CLASSES = ("allowable", "unallowable", "conditional")
 
 # Closed vocabularies of the provisional rate file. The engine, not the file, knows how each base is computed.
@@ -509,6 +510,27 @@ def _load_ics_submissions(path: Path, sha: str) -> tuple[list[IcsRecord], int]:
     return out, len(rows)
 
 
+def _load_pay_calendar(path: Path, period: str) -> dict[str, tuple[date, date]]:
+    """pay period id -> (first day, last day). Each must lie wholly inside the run month and none may overlap:
+    a day in two pay periods, or a pay period this month's timesheets only partly cover, cannot be compared."""
+    out: dict[str, tuple[date, date]] = {}
+    for row, r in _records(path, None, fixed=("Pay Period", "Start", "End")):
+
+        def build(r=r) -> tuple[date, date]:
+            start, end = _date(r["Start"]), _date(r["End"])
+            if start > end:
+                raise _Bad(f"pay period starts {start.isoformat()} after it ends {end.isoformat()}")
+            if {start.isoformat()[:7], end.isoformat()[:7]} != {period}:
+                raise _Bad(f"pay period {start.isoformat()} to {end.isoformat()} is not wholly inside {period}")
+            for other, (s, e) in out.items():
+                if other == r["Pay Period"] or (start <= e and s <= end):
+                    raise _Bad(f"pay period {r['Pay Period']!r} repeats or overlaps {other!r}")
+            return start, end
+
+        out[r["Pay Period"]] = _guard(path.name, row, build)
+    return out
+
+
 def _load_classification_history(
     path: Path, period: str, warnings: list[str]
 ) -> tuple[dict[str, dict[str, tuple[Decimal, Decimal]]], int]:
@@ -644,6 +666,11 @@ def load_working_view(
     if ics_path is not None:
         view.ics_submissions, ics_rows = _load_ics_submissions(ics_path, file_sha256(ics_path))
         pin_ref(ics_path, "ics_submissions", ics_rows)
+
+    pc_path = ref_path(PAY_CALENDAR_FILE, required=False)
+    if pc_path is not None:
+        view.pay_calendar = _load_pay_calendar(pc_path, period)
+        pin_ref(pc_path, "pay_calendar", len(view.pay_calendar))
 
     index_sha = file_sha256(index_path)
     reference.append(InputFile("sources_index", SOURCES_INDEX, index_sha, len(declared), None))
