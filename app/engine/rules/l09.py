@@ -43,7 +43,7 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-09"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("timekeeping", "contracts")
 AUTHORITIES = ("FAR 31.201-4", "FAR 52.216-7")
 BASIS = "contract"
@@ -60,8 +60,10 @@ EXPLANATION_TEMPLATE = (
 )
 RECOMMENDED_ACTION = (
     "Confirm the contract's current period of performance. If a modification extended it, upload the "
-    "modification and confirm the new dates. If not, move the hours to an open charge code or an indirect "
-    "account and correct the affected costs."
+    "modification and confirm the new dates. If not, keep the hours tied to the work that was done and do not "
+    "bill them until the controller has decided how to treat the cost. Do not move them to another contract or an "
+    "indirect account only because this contract is closed. For work before the start date, check whether the "
+    "contract or an agreement allows precontract costs."
 )
 
 _UNMAPPED = "unmapped"

@@ -50,7 +50,7 @@ FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("pay_period_start", "regular_hours", "overtime_hours", "pto_hours", "gross_pay"),
     ),
     "gl": (("account",), ("period", "date", "amount", "debit", "credit", "project")),
-    "hris": (("employee_id", "title"), ()),
+    "hris": (("employee_id", "title"), ("exempt_status",)),
 }
 FILE_OPTIONS = {
     "file", "sheet", "header_row", "date_format", "datetime_format", "skip_rows", "columns", "data_as_of",
@@ -258,6 +258,15 @@ def _moment(v: Any, fmt: str | None) -> datetime:
         hint = f"does not match {fmt}" if fmt else "is not YYYY-MM-DD; set date_format or datetime_format"
         raise _Unreadable(f"{s!r} {hint}") from None
     return parsed.replace(tzinfo=None)  # local wall-clock time is what the timing checks need
+
+
+def _exempt_status(v: Any) -> str:
+    s = re.sub(r"[\s_-]", "", _text(v)).lower()
+    if s in ("exempt", "e", "ex"):
+        return "Exempt"
+    if s in ("nonexempt", "ne", "n", "nonex"):
+        return "Non-Exempt"
+    raise _Unreadable(f"{_text(v)!r} is not Exempt or Non-Exempt")
 
 
 class _Rows:
@@ -642,18 +651,26 @@ class _Builder:
         table, _, rows = opened
         records: dict[int, dict[str, str]] = {}
         titles: dict[str, str] = {}
+        unknown = 0
         for n, f in table.rows:
             employee = rows.read(n, f, "employee_id", self.employee("hris"))
             title = rows.read(n, f, "title", _text)
+            status = rows.read(n, f, "exempt_status", _exempt_status, blank="Unknown")
             if employee is None or title is None:
                 continue
             if employee in titles:
                 self.p.problem(table.name, f"row {n}: employee {employee} is listed twice")
             titles[employee] = title
-            # The engine's roster format requires these two, but no rule reads them. They are placeholders and are
-            # stripped from evidence (report.HIDDEN_DETAIL). Names are never copied out of the customer's file.
-            records[n] = {"employee_id": employee, "title": title, "hire_date": "1900-01-01", "exempt_status": "Exempt"}
+            unknown += status == "Unknown"
+            # The engine's roster format requires a hire date, but no rule reads it and it never reaches evidence.
+            # Names are never copied out of the customer's file.
+            records[n] = {"employee_id": employee, "title": title, "hire_date": "1900-01-01", "exempt_status": status or ""}
         rows.finish()
+        if unknown and "payroll" in self.files:
+            self.p.caveats.append(
+                f"{table.name} does not say whether {unknown} employee(s) are exempt from overtime. Unpaid overtime by "
+                "salaried staff may show as a gap between recorded and paid hours."
+            )
         self.emit("hris", table, records)
         return titles
 

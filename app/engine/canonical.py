@@ -36,7 +36,7 @@ class Employee:
     title: str
     hire_date: date
     term_date: date | None
-    exempt_status: str  # "exempt" | "non_exempt"
+    exempt_status: str  # "exempt" | "non_exempt" | "unknown"
     home_department: str
     lineage: Lineage
 
@@ -151,6 +151,9 @@ class IcsRecord:
     submitted_on: date | None
     source_document: str
     lineage: Lineage
+    # A later due date the contracting officer granted in writing, and the document that says so.
+    extended_due_date: date | None = None
+    extension_document: str = ""
 
 
 @dataclass(frozen=True)

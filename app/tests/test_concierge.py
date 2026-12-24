@@ -213,6 +213,20 @@ def test_unclassified_indirect_accounts_withhold_the_unallowable_check(workspace
     assert "C-01" in _reasons(out)
 
 
+def test_exempt_status_is_read_when_given_and_disclosed_when_not(workspace):
+    p, _ = _go(workspace)
+    assert any("exempt from overtime" in c for c in p.caveats)
+    path = workspace / "exports/people.csv"
+    rows = _read(path)
+    _write(path, [*rows[0], "FLSA"], [[*r.values(), "E" if i % 2 else "non-exempt"] for i, r in enumerate(rows)])
+    doc = _setup(workspace)
+    doc["files"]["hris"]["columns"]["exempt_status"] = "FLSA"
+    _save(workspace, doc)
+    p, _ = _go(workspace)
+    assert not any("exempt from overtime" in c for c in p.caveats)
+    assert {r["FLSA Status"] for r in _read(workspace / "work/hris.csv") if r["Employee #"]} == {"Exempt", "Non-Exempt"}
+
+
 def test_an_empty_crosswalk_withholds_the_category_check(workspace):
     _write(workspace / "setup/labor_category_crosswalk.csv", ["HRIS Title", "Contract Category"], [])
     p, out = _go(workspace)

@@ -1,6 +1,6 @@
 # Column mapping: BambooHR roster -> canonical Employee (contracts/DATA_SPEC.md 1.5).
 mapping_id: bamboo_meridian
-version: 1
+version: 2
 source: bamboo
 columns:
   hris:
@@ -16,3 +16,4 @@ value_maps:
     exempt_status:
       "Exempt": exempt
       "Non-Exempt": non_exempt
+      "Unknown": unknown            # the roster does not say; L-02 then treats every gap as a gap

@@ -61,7 +61,7 @@ _VARIANTS[("C-01", "conditional")] = (
 
 _MONEY_KEYS = {
     "charged_rate", "approved_rate", "rate_difference", "loaded_rate",
-    "payroll_total", "gl_total", "variance", "pool_amount", "base_amount", "unallowable_amount",
+    "payroll_total", "gl_total", "variance", "full_billed_value", "pool_amount", "base_amount", "unallowable_amount",
 }
 _FRACTION_KEYS = {
     "window_share", "baseline_share", "edit_rate", "undocumented_share", "last_two_days_share",
@@ -131,6 +131,19 @@ def _context(f: Finding, spec: RuleSpec) -> dict[str, Any]:
 
     # Rule-specific derived strings, all built from record fields.
     if f.rule_id == "L-01":
+        ctx["qualification_sentence"] = (
+            "Hours by someone who does not meet the category's qualifications are not payable at all unless the "
+            "contracting officer authorizes them. A title mismatch alone does not show that. "
+            if c.get("hourly_contract")
+            else ""
+        )
+        full = c.get("full_billed_value")
+        ctx["high_end"] = (
+            f" · up to {fmt_money(full)} (all of these hours at the charged rate) if the employee does not meet the "
+            "category's qualifications"
+            if full is not None
+            else ""
+        )
         rd = c.get("rate_difference")
         if rd is not None and c.get("charged_rate") is not None:
             ctx["rate_sentence"] = (

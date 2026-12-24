@@ -64,6 +64,7 @@ files:
     columns:
       employee_id: "Employee ID"
       title: "Job Title"
+      exempt_status: "FLSA Status"       # optional: Exempt or Non-Exempt. Keeps unpaid overtime out of L-02
 
 # Set to true only if some loaded rates are truly unavailable. Dollar exposure then leaves those people out,
 # and the report says so.

@@ -29,11 +29,11 @@ Run these from `app/`, after the one-time setup in [how-to-run.md](how-to-run.md
 | Timesheet audit log with reasons | L-06 | L-06 not evaluated |
 | Payroll register with hours and gross pay | L-02, L-03 | Not evaluated |
 | General ledger detail for the month | L-03, L-11, C-01, C-03 | Not evaluated |
-| Employee roster with job titles | L-01, DQ-01 | Not evaluated |
+| Employee roster with job titles, and exempt status if they have it | L-01, DQ-01, and unpaid overtime in L-02 | Not evaluated. Without exempt status, unpaid overtime may show as a pay gap |
 | Contracts: dates, labor categories and rates (`contracts.yaml`) | L-01, L-09 | Required for every contract charged |
 | Loaded hourly rate per employee (`loaded_rates.csv`) | Dollar exposure | Must be accepted explicitly, and the report says so |
 | Provisional billing rates and ceilings (`rates.csv`) | L-11, C-03 | Not evaluated |
-| Incurred cost submission dates (`ics_submissions.csv`) | C-02 | Not evaluated |
+| Incurred cost submission dates, and any written extension (`ics_submissions.csv`) | C-02 | Not evaluated |
 
 Ask them to leave out Social Security numbers, bank details, birth dates and home addresses. Such columns are never
 read, but the original file still holds them.
@@ -48,4 +48,6 @@ whether the cost is allowable. A blank allowability is reported as unclassified,
 - **Weekly and biweekly payroll:** L-02 compares only pay periods wholly inside the month. L-03 is not evaluated unless
   the pay periods line up with the month, because the difference would mostly be accruals.
 - **Payroll exports with one row per earnings code** need to be pivoted to one hours column each first.
+- **Contract type and applicability:** apart from L-01, the rules do not decide which regulations apply to a contract.
+  Confirm that before relying on a citation, especially for newer DoD awards to nontraditional contractors.
 - **All rules are still unreviewed** by a government contract accounting expert. The report says so on page one.

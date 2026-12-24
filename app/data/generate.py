@@ -269,6 +269,8 @@ def build_people(rng: random.Random):
         exempt = rng.random() < 0.40
         if eid in newbie_ids:
             exempt = True  # 9-hour days: keep them exempt
+        if eid in ("E-0912", "E-1104"):
+            exempt = False  # seeded unpaid hours: for exempt staff these would be uncompensated overtime
         cat, dept, kind = TITLES[title]
         employees[eid] = {
             "id": eid, "name": nm, "title": title, "category": cat, "dept": dept,

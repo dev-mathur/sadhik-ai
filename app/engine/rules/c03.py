@@ -40,9 +40,9 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "C-03"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("gl", "rate_data")
-AUTHORITIES = ("Contract rate ceiling clause (to verify)", "FAR 42.707 (to verify)")
+AUTHORITIES = ("Contract rate ceiling clause (to verify)", "FAR 42.707")
 BASIS = "contract"
 POOL_LABELS = {"fringe": "fringe", "overhead": "overhead", "ga": "G&A"}
 

@@ -3,7 +3,9 @@
 Mismatch = the category charged on a timesheet entry is not the contract category
 the employee's HRIS title maps to in the customer-confirmed crosswalk.
 Exposure = max(0, charged_rate - approved_rate) x hours (a rate difference, so
-`exposure_entry_ids` is empty). Any mismatch is an integrity failure => High.
+`exposure_entry_ids` is empty). On T&M and labor-hour contracts that is the LOW end: FAR 52.232-7(a)(3) does not pay
+for hours by someone who does not meet the category's qualifications, unless the contracting officer authorizes it,
+so `full_billed_value` (hours x the charged category's ceiling rate) is reported beside it as the high end. Any mismatch is an integrity failure => High.
 """
 
 from __future__ import annotations
@@ -30,11 +32,13 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-01"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("timekeeping", "hris", "contracts")
 
 SPEC_AUTHORITIES = ("FAR 52.232-7", "FAR 31.201-2")
 SPEC_BASIS = "regulatory"
+# FAR 52.232-7 is the payment clause for time-and-materials and labor-hour contracts only.
+HOURLY_CONTRACT_TYPES = ("T&M", "LH")
 
 # Three paragraphs: what happened / why it matters / impact. Filled by
 # engine.explain from Finding fields only.
@@ -44,10 +48,10 @@ EXPLANATION_TEMPLATE = (
     "\"{hris_title}\", to \"{crosswalked_category}\". {rate_sentence}"
     "\n\n"
     "Under the cited requirements ({authorities}), hours are billed at the contract rate for the category the employee qualifies "
-    "for. Hours recorded under a different category than the crosswalk supports are inconsistent with "
+    "for. {qualification_sentence}Hours recorded under a different category than the crosswalk supports are inconsistent with "
     "that requirement, and any rate difference is exposed to over-billing."
     "\n\n"
-    "{hours} hours \u00b7 {employees_text} \u00b7 {contracts_text} \u00b7 {exposure}{rate_math}"
+    "{hours} hours \u00b7 {employees_text} \u00b7 {contracts_text} \u00b7 {exposure}{rate_math}{high_end}"
 )
 RECOMMENDED_ACTION = (
     "Confirm which category the employee is approved for on the contract. If the employee holds a "
@@ -121,6 +125,10 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
             charged_rate, approved_rate = c_cat.ceiling_rate, a_cat.ceiling_rate
             exposure_raw += max(ZERO, c_cat.ceiling_rate - a_cat.ceiling_rate) * e.hours
         exposure = money(exposure_raw)
+        hourly = contract is not None and contract.type in HOURLY_CONTRACT_TYPES
+        full_billed = None  # known only when every charged category has a rate on the contract
+        if hourly and all(contract.category(e.labor_category) for e in entries):
+            full_billed = money(sum((contract.category(e.labor_category).ceiling_rate * e.hours for e in entries), ZERO))
         single = len(charged_cats) == 1 and len(approved_cats) == 1 and not rates_missing
         charged_txt = " / ".join(sorted(charged_cats))
         approved_txt = " / ".join(sorted(approved_cats))
@@ -138,6 +146,8 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
             "approved_rate": approved_rate if single else None,
             "rate_difference": (charged_rate - approved_rate) if single else None,
             "rate_unavailable": rates_missing,
+            "hourly_contract": hourly,
+            "full_billed_value": full_billed,
             "exposure_usd": exposure,
             "exposure_basis": "rate_difference",
         }
@@ -184,7 +194,7 @@ def evaluate(view: WorkingView, p: ResolvedParams) -> RuleResult:
                 rule_id=RULE_ID,
                 rule_version=VERSION,
                 period=view.period,
-                authorities=SPEC_AUTHORITIES,
+                authorities=SPEC_AUTHORITIES if hourly else ("FAR 31.201-2", "Contract labor category terms"),
                 basis=SPEC_BASIS,
                 severity=sev,
                 severity_reason=reason,

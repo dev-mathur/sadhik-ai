@@ -1426,7 +1426,7 @@ A regulatory deadline is an integrity failure, so the finding is High with no do
 late: a filing due on 30 June is overdue from 1 July. `ics_due_months` has a **regulatory floor of 6**: a customer may set
 an earlier internal deadline, never a later one.
 
-**C-03 Billing rate above a contractual ceiling** (contract rate-ceiling clause; FAR 42.707, both marked "to verify").
+**C-03 Billing rate above a contractual ceiling** (contract rate-ceiling clause; FAR 42.707). The clause itself is marked "to verify".
 
 | Pool | Provisional | Ceiling | Actual | Result |
 |---|---|---|---|---|
@@ -1462,8 +1462,7 @@ column at all still loads, with C-03 *Not evaluated*.
 
 ### 16.6 What this example does not claim
 
-- Every rule here is `review_status: unreviewed`. CAS 402 and CAS 418 citations, the conditional-cost citation and the
-  rate-ceiling clause are marked "to verify". Which accounts count as unallowable is a confirmed table the customer's
+- Every rule here is `review_status: unreviewed`. The conditional-cost citation and the rate-ceiling clause are marked "to verify". Which accounts count as unallowable is a confirmed table the customer's
   preparer owns, and a CPA would need to review it before anyone relies on it.
 - The pool and base definitions, the provisional rates and the history are synthetic. Real rate agreements use
   the customer's own definitions and would need a CPA to confirm them before any of this is shown as guidance.

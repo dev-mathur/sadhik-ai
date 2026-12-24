@@ -21,12 +21,15 @@ from engine.results import RunOutput, jsonable
 from engine.rules.base import DOMAIN_NAMES, Finding, Result, all_rules
 
 EVIDENCE_SHOWN = 12
-# Placeholders the engine's roster format requires, and names, which the report does not need.
-HIDDEN_DETAIL = {"name", "exempt_status"}
+HIDDEN_DETAIL = {"name"}  # the report identifies people by ID only
 
 REVIEW_NOTE = (
     "Draft for discussion. The rule definitions and citations in this report have not yet been reviewed by a "
     "government contract accounting expert."
+)
+SCOPE_NOTE = (
+    "Citations assume contracts that follow the FAR cost principles. Some contracts do not, including some newer "
+    "Defense Department awards to nontraditional contractors. Confirm which rules apply to each contract."
 )
 INTRO = (
     "This report compares records you exported from your own systems and lists where they do not agree with each "
@@ -161,7 +164,7 @@ def render_html(p: Prepared, out: RunOutput) -> str:
 <h2>Findings</h2>{''.join(_finding_html(p, n, f, specs[f.rule_id]) for n, f in numbered) or '<p>None.</p>'}
 <h2>What was checked</h2><p>"Not evaluated" means the check could not run on the files provided. It is not a pass.</p>
 <div class="scroll"><table><thead><tr><th>Check</th><th>Covers</th><th>Result</th><th>Notes</th></tr></thead><tbody>{''.join(checks)}</tbody></table></div>
-<h2>Limits of this data</h2><ul>{caveats}</ul>
+<h2>Limits of this data</h2><p>{SCOPE_NOTE}</p><ul>{caveats}</ul>
 <h2>Files used</h2><div class="scroll"><table><thead><tr><th>File</th><th class="num">Rows used</th><th>Data as of</th><th>SHA-256</th></tr></thead><tbody>{sources}</tbody></table></div>
 <footer class="small muted">{DISCLAIMER}</footer>
 </main></body></html>

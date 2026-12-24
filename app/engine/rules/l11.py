@@ -61,9 +61,9 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-11"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 REQUIRED = ("gl", "rate_data")
-AUTHORITIES = ("FAR 52.216-7", "FAR 42.704", "CAS 418 (to verify)")
+AUTHORITIES = ("FAR 52.216-7(e)", "FAR 42.704")
 BASIS = "audit_practice"
 
 POOL_LABELS = {"fringe": "Fringe", "overhead": "Overhead", "ga": "G&A"}

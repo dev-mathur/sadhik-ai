@@ -75,7 +75,7 @@ def rollup_domains(rule_results: list[RuleResult], specs: list[RuleSpec], enable
 - **L-03** sums GL LABOR only: `view.account_categories.get(g.account, "labor") == "labor"`; when
   `view.account_categories` is empty every line counts (the old behaviour — the mini fixture depends on it).
 - **L-11** (`domain = dcaa_cost_accounting`, `required_sources = ("gl", "rate_data")` ⇒ close tier,
-  `authorities = ("FAR 52.216-7", "FAR 42.704", "CAS 418 (to verify)")`, `basis = "audit_practice"`). Parameters EXACTLY
+  `authorities = ("FAR 52.216-7(e)", "FAR 42.704")`, `basis = "audit_practice"`). Parameters EXACTLY
   as `floors.yaml`: `rate_drift_watch_pct`, `rate_drift_exception_pct`, `systemic_periods`.
   Computation is fixed in `DCAA_DATA_SPEC.md` section 1.3 (formulas) and section 2 (M10, exposure, severity).
   Missing `rate_data` ⇒ `not_evaluated(..., "Provisional billing rate data was not uploaded")`; missing `gl` ⇒
@@ -91,7 +91,7 @@ def rollup_domains(rule_results: list[RuleResult], specs: list[RuleSpec], enable
   `Lineage`) and the agreement (`kind="rate_agreement"`). Watch below materiality is logged in
   `logged_below_materiality`, no finding. Metric `M10` per pool.
 - **L-08** (`domain = dcaa_cost_accounting`, `required_sources = ("timekeeping",)` ⇒ **fast tier**,
-  `authorities = ("DFARS 252.242-7006(c)(2)", "CAS 402 (to verify)")`, `basis = "audit_practice"`). Parameters EXACTLY as
+  `authorities = ("FAR 31.202", "FAR 31.203", "DFARS 252.242-7006(c)(2)", "CAS 402 (CAS-covered contracts only)")`, `basis = "audit_practice"`). Parameters EXACTLY as
   `floors.yaml`: `indirect_share_shift_pp`, `min_excess_hours`. The history minimum of 3 periods is a constant in the
   rule, not a parameter. Definition in `DCAA_DATA_SPEC.md` section 2. Employees with fewer than 3 history periods are
   skipped and listed in `logged_below_materiality` with reason `insufficient_history`. Exposure entry-priced? **No** —

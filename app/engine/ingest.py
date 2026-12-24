@@ -486,7 +486,8 @@ def _load_account_allowability(path: Path) -> tuple[dict[str, tuple[str, str]], 
 
 def _load_ics_submissions(path: Path, sha: str) -> tuple[list[IcsRecord], int]:
     """Incurred cost submissions by fiscal year. `Submitted On` may be blank (not yet submitted)."""
-    rows = list(_records(path, None, fixed=("Fiscal Year", "Fiscal Year End", "Submitted On", "Source Document")))
+    rows = list(_records(path, None, fixed=("Fiscal Year", "Fiscal Year End", "Submitted On", "Source Document"),
+                         optional={"Extended Due Date": "Extended Due Date", "Extension Document": "Extension Document"}))
     out: list[IcsRecord] = []
     seen: set[str] = set()
     for row, r in rows:
@@ -498,11 +499,16 @@ def _load_ics_submissions(path: Path, sha: str) -> tuple[list[IcsRecord], int]:
             if fy in seen:
                 raise _Bad(f"fiscal year {fy!r} is listed more than once")
             seen.add(fy)
+            extended = _date(r["Extended Due Date"]) if r["Extended Due Date"] else None
+            if extended and not r["Extension Document"]:
+                raise _Bad("an Extended Due Date needs the Extension Document that granted it")
             return IcsRecord(
                 fiscal_year=fy,
                 fiscal_year_end=_date(r["Fiscal Year End"]),
                 submitted_on=_date(r["Submitted On"]) if r["Submitted On"] else None,
                 source_document=r["Source Document"],
+                extended_due_date=extended,
+                extension_document=r["Extension Document"],
                 lineage=_lineage(path.name, sha, row),
             )
 

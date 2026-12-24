@@ -53,9 +53,9 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-06"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("time_edits",)
-AUTHORITIES = ("DCAA Information for Contractors", "FAR 52.215-2")
+AUTHORITIES = ("DCAA Information for Contractors", "FAR 31.201-2(d)")
 BASIS = "audit_practice"
 HISTORY_KEY = "M6.edit_rate"
 

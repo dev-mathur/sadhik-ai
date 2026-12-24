@@ -55,9 +55,9 @@ from engine.rules.base import (
 from engine.severity import classify_with_reason
 
 RULE_ID = "L-08"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 REQUIRED = ("timekeeping",)
-AUTHORITIES = ("DFARS 252.242-7006(c)(2)", "CAS 402 (to verify)")
+AUTHORITIES = ("FAR 31.202", "FAR 31.203", "DFARS 252.242-7006(c)(2)", "CAS 402 (CAS-covered contracts only)")
 BASIS = "audit_practice"
 # The history minimum is a constant of the method (design FR 6.2), not a customer parameter.
 MIN_HISTORY_PERIODS = 3
